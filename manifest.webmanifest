@@ -1,0 +1,26 @@
+{
+ "name": "하이바 안전보건관리 플랫폼",
+ "short_name": "하이바",
+ "lang": "ko",
+ "display": "browser",
+ "background_color": "#10264a",
+ "theme_color": "#10264a",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

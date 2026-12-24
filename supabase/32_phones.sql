@@ -22,7 +22,7 @@ create unique index if not exists qr_phones_name on private.qr_phones (site, nke
 alter table private.qr_phones enable row level security;
 revoke all on private.qr_phones from public, anon, authenticated;
 
--- 이 폰이 이 이름으로 서명해도 되는지. 되면 null, 안 되면 까닭(phone 다른 이름으로 묶인 폰, name 다른 폰에 묶인 이름, bad 표시가 없는 폰).
+-- 이 폰이 이 이름으로 서명해도 되는지. 되면 null, 안 되면 까닭(phone 다른 이름으로 묶인 폰, taken 다른 폰에 묶인 이름, bad 표시가 없는 폰).
 -- save가 참이면 처음 온 폰을 이름에 묶는다. 이름은 띄어쓰기와 대소문자를 빼고 견준다
 create or replace function private.qr_phone(s text, nm text, p text, save boolean) returns text
 language plpgsql security definer set search_path = '' as $$
@@ -35,7 +35,7 @@ begin
     if o.nkey <> k then return 'phone'; end if;
     if save then update private.qr_phones q set last_at = now() where q.id = o.id; end if;
     return null; end if;
-  if exists (select 1 from private.qr_phones q where q.site = s and q.nkey = k and q.freed_at is null) then return 'name'; end if;
+  if exists (select 1 from private.qr_phones q where q.site = s and q.nkey = k and q.freed_at is null) then return 'taken'; end if;
   if save then insert into private.qr_phones (site, phone, name, nkey) values (s, h, nm, k); end if;
   return null;
 end $$;

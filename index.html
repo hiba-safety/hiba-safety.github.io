@@ -98,6 +98,8 @@ h2{font-size:16px}#side{background:var(--navy);border:0;color:#c9d5ea}#side .bra
 @media(max-width:860px){#top{background:var(--navy);color:#fff;border:0}#top select,#top input,#top button{background:#fff;color:var(--ink);border-color:#fff}#top #meb{background:#1d3a69;color:#fff;border-color:#1d3a69}}
 @media(max-width:620px){.pan>h2:first-child,.pan>.row:first-child:has(h2){margin:-14px -14px 0;padding:10px 14px}.pan>h2:first-child:last-child,.pan>.row:first-child:last-child:has(h2){margin-bottom:-14px}}
 .pan>h2:first-child+.li,.pan>.row:first-child:has(h2)+.li{border-top:0}
+/* 외국어 표: 휴대폰에서 머리글이 낱말 중간에서 끊기지 않게 */
+@media(max-width:600px){html:not([lang=ko]) .mx th{font-size:12px;overflow-wrap:normal;word-break:normal}html:not([lang=ko]) .mx td button{white-space:nowrap;padding:4px}html:not([lang=ko]) .mx td,html:not([lang=ko]) .mx th{padding-left:2px;padding-right:2px}}
 /* 언어 단추: 넓은 화면은 같은 너비, 휴대폰은 글자 길이에 맞춰 늘 한 줄 */
 .lgr{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;width:100%;max-width:560px}.lgr button{padding:4px 2px;font-size:14px;white-space:nowrap}
 @media(max-width:480px){.lgr{display:flex;gap:4px}.lgr button{flex:1 1 auto;min-height:44px;font-size:13px}}

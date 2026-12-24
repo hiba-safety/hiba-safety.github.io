@@ -1,0 +1,69 @@
+// 하이바 계정 관리: 본사 안전팀만 직원 계정을 만들고 비밀번호를 새로 정한다.
+// 비밀 키는 Supabase가 이 기능 안에만 넣어 주며, 여기에 적지 않는다.
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const sites = ["https://hiba-safety.github.io"];
+const cors = {
+  "Vary": "Origin",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+Deno.serve(async (req) => {
+  const from = req.headers.get("Origin") ?? "";
+  const head = { ...cors, "Access-Control-Allow-Origin": sites.includes(from) ? from : sites[0] };
+  const reply = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { ...head, "Content-Type": "application/json" } });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: head });
+  try {
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer /, "");
+    const { data: { user } } = await db.auth.getUser(jwt);
+    if (!user) return reply(401, { error: "다시 로그인해 주세요" });
+    const { data: boss } = await db.from("profiles").select("role, active").eq("id", user.id).maybeSingle();
+    if (!boss?.active || boss.role !== 0) return reply(403, { error: "본사 안전팀만 할 수 있습니다" });
+
+    const b = await req.json();
+    const password = String(b.password ?? "");
+    if (password.length < 8 || password.length > 72) return reply(400, { error: "비밀번호는 8자 이상으로 정해 주세요" });
+
+    if (b.action === "create") {
+      const login = String(b.login ?? "").toLowerCase();
+      const role = Number(b.role);
+      if (!/^[a-z0-9][a-z0-9._-]{1,30}$/.test(login)) return reply(400, { error: "아이디는 영문 소문자와 숫자로 적어 주세요" });
+      if (![0, 1, 2, 3].includes(role)) return reply(400, { error: "역할을 골라 주세요" });
+      const { data, error } = await db.auth.admin.createUser({ email: `${login}@hiba.local`, password, email_confirm: true });
+      if (error) {
+        console.error(error);
+        return reply(400, { error: error.code === "email_exists" ? "이미 있는 아이디입니다" : "계정을 만들지 못했습니다. 비밀번호를 더 길게 정해 보세요" });
+      }
+      // 본사 안전팀은 전체 현장, 나머지는 담당 현장을 고를 때까지 아무 현장도 볼 수 없다
+      const { error: e2 } = await db.from("profiles").insert({
+        id: data.user.id, login, name: String(b.name ?? "").slice(0, 40), role, sites: role === 0 ? null : [],
+      });
+      if (e2) {
+        console.error(e2);
+        await db.auth.admin.deleteUser(data.user.id);
+        return reply(500, { error: "계정을 만들지 못했습니다" });
+      }
+      return reply(200, { id: data.user.id });
+    }
+
+    if (b.action === "password") {
+      const { data: who } = await db.from("profiles").select("id").eq("id", String(b.id)).maybeSingle();
+      if (!who) return reply(404, { error: "없는 계정입니다" });
+      const { error } = await db.auth.admin.updateUserById(who.id, { password });
+      if (error) {
+        console.error(error);
+        return reply(400, { error: "비밀번호를 바꾸지 못했습니다. 더 길게 정해 보세요" });
+      }
+      return reply(200, { ok: true });
+    }
+    return reply(400, { error: "알 수 없는 요청입니다" });
+  } catch (e) {
+    console.error(e);
+    return reply(500, { error: "잠시 뒤 다시 해 주세요" });
+  }
+});

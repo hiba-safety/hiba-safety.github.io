@@ -47,13 +47,13 @@ begin
   if k is null or k not in ('ppe','sign','op') or rid is null or rid !~ '^q[0-9a-f]{32}$'
      or length(nm) > 40 or coalesce(x->>'lang', '') !~ '^[0-4]$'
      or (img <> '' and img !~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$')
-     or length(img) > (case when k = 'op' then 420000 else 60000 end)
+     or length(img) > (case when k = 'op' then 250000 else 20000 end)
      or (k <> 'op' and (nm = '' or img = '')) then return jsonb_build_object('err', 'bad'); end if;
   lg := (x->>'lang')::integer;
   perform pg_advisory_xact_lock(hashtextextended(st.id || '|' || d, 0));
   -- 장난으로 저장 공간을 채우지 못하게 현장마다 하루 수를 제한한다
   select count(*) into c from public.records r where r.site = st.id and r.date = d and r.kind = k and r.data ? 'qr';
-  if c >= (case k when 'op' then 100 when 'ppe' then 500 else 1000 end) then return jsonb_build_object('err', 'full'); end if;
+  if c >= (case k when 'op' then 40 when 'ppe' then 300 else 600 end) then return jsonb_build_object('err', 'full'); end if;
   if img <> '' then ref := 'f:' || st.id || '/' || k || '/' || rid || '.jpg'; end if;
 
   if k = 'ppe' then

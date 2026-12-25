@@ -3,11 +3,14 @@
 
 쓰는 법: python3 laws/update.py            새로 받은 개정이 있으면 이름을 알려 주고 laws.json을 고친다
         python3 laws/update.py --show ID   그 개정의 이유와 바뀐 조문을 본다(요지를 쓸 때)
+        python3 laws/update.py --guide     신규자 안내에 조문을 더했을 때 그 조문의 원문만 받는다
 - 등록부의 줄은 base.json, 사람이 읽을 요지는 notes.json에 둔다. 개정 id마다 s 요지, d 확인할 일,
   m 할 일이 없으면 1, p 등록부 줄에 더할 문장 {줄 id: 문장}, nw 새로 넣을 줄(id는 base.json과 안 겹치게, q는 대상인지 확인이 필요하면 1).
   p와 nw는 하이바에서 사람이 확인해야 등록부에 들어간다. 원문을 보고만 쓰고, 문장 앞에 시행일을 적는다.
 - 바뀐 조문은 바로 앞 시행일의 글과 조문 단위로 견줘서 뽑는다. 고쳐 쓰거나 지어내지 않는다.
 - 별표와 서식은 글로 받지 못해 개정문에 적힌 이름만 뽑는다.
+- 신규자 안내(guide/guide.json)의 장이 든 조문은 원문을 guide/law.json에 함께 만든다. 그 조문이 바뀌면 고칠 장을 알려 준다.
+  장을 고친 뒤에는 그 장에 at(고친 날, 예: 20270428)을 적어야 하이바의 "법 개정 확인" 표시가 사라진다.
 - 사이트가 자주 끊기므로 다시 받는다. 끝까지 못 받으면 laws.json을 고치지 않고 멈춘다.
 """
 import difflib, hashlib, html, json, os, re, subprocess, sys, tempfile, time
@@ -199,9 +202,54 @@ def make():
     return dict(at=TODAY, laws=laws, rev=rev)
 
 
+GUIDE = os.path.join(os.path.dirname(HERE), 'guide')
+EXTRA = {'형법': ['형법', '001692', 0]}  # 등록부에는 없고 신규자 안내에만 나오는 법령
+
+
+def guide(new):
+    """신규자 안내에 나오는 조문의 원문과, 안내를 쓴 뒤에 바뀌는 조문"""
+    G = json.load(open(GUIDE + '/guide.json', encoding='utf8'))
+    use, want = {}, {}
+    for s in (s for c in G['chapters'] for s in c['L']):
+        for x in s.get('l', []):
+            k, a = x.split()[:2]
+            want.setdefault(k, set()).add(a)
+            use.setdefault((k, a), []).append(s)
+    A = {**LAWS, **EXTRA}
+    out = dict(at=TODAY, laws={k: dict(n=v[0]) for k, v in A.items() if v[2] or k in want}, rev=[])
+    P = GUIDE + '/law.json'
+    old = json.load(open(P, encoding='utf8'))['laws'] if os.path.exists(P) else {}
+    for k in sorted(want):
+        cur = next(v for v in history(A[k][1]) if v['cur'])
+        T = articles(cur)
+        gone = want[k] - set(T)
+        if gone:
+            raise SystemExit(f'신규자 안내에 적힌 조문이 없습니다: {k} {sorted(gone)}')
+        # 조 제목과 글. 개정 표시(<개정 ...>)는 뺀다
+        out['laws'][k].update(ef=cur['ef'], no=cur['no'], a={a: [T[a][0], '\n'.join(y for y in (TAG.sub('', x).strip() for x in T[a][1].split('\n')) if y)] for a in sorted(want[k])})
+        if not A[k][2]:
+            for a, v in old.get(k, {}).get('a', {}).items():
+                if a in want[k] and plain(v[1]) != plain(out['laws'][k]['a'][a][1]):
+                    print(f'신규자 안내의 {k} {a}조가 바뀌었습니다. 개정 등록이 없는 법령이니 원문과 견주어 보세요')
+    seen = set()
+    for r in new['rev']:
+        for d in r['a']:
+            t = (r['k'], d['a'], d['e'])
+            if t[:2] in use and d['e'] > G['at'] and t not in seen:
+                seen.add(t)
+                out['rev'].append(dict(k=r['k'], a=d['a'], e=d['e'], i=r['i']))
+                L = [s['t'] for s in use[t[:2]] if s.get('at', '') < d['e']]
+                if L:
+                    print(f"신규자 안내에서 볼 장: {r['k']} {d['a']}조 ({d['e']} 시행) → {', '.join(L)}")
+    json.dump(out, open(P, 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+
+
 if __name__ == '__main__':
     P = HERE + '/laws.json'
     old = json.load(open(P, encoding='utf8')) if os.path.exists(P) else dict(rev=[], laws={})
+    if '--guide' in sys.argv:  # 신규자 안내의 조문만 다시 받는다
+        guide(old)
+        sys.exit()
     new = make()
     if '--show' in sys.argv:
         r = next(r for r in new['rev'] if r['i'] == sys.argv[-1])
@@ -218,3 +266,4 @@ if __name__ == '__main__':
         for a, t in l['a'].items():
             if not t:
                 print('조문 없음', k, a)
+    guide(new)

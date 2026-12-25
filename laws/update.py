@@ -206,6 +206,10 @@ GUIDE = os.path.join(os.path.dirname(HERE), 'guide')
 EXTRA = {'형법': ['형법', '001692', 0]}  # 등록부에는 없고 신규자 안내에만 나오는 법령
 
 
+# 관리감독자 보완교육(내용은 서버에만 있음)에 나오는 조문. 원문을 함께 받아 둔다
+SEDU = {'산안법': '16 29 36 40 51 52 175', '산안령': '14 15', '산안칙': '26', '중처령': '4', '안전규칙': '13 32 35 37 38 43 168 331 332 335'}
+
+
 def guide(new):
     """신규자 안내에 나오는 조문의 원문과, 안내를 쓴 뒤에 바뀌는 조문"""
     G = json.load(open(GUIDE + '/guide.json', encoding='utf8'))
@@ -215,6 +219,10 @@ def guide(new):
             k, a = x.split()[:2]
             want.setdefault(k, set()).add(a)
             use.setdefault((k, a), []).append(s)
+    for k, v in SEDU.items():
+        for a in v.split():
+            want.setdefault(k, set()).add(a)
+            use.setdefault((k, a), []).append(dict(t='관리감독자 보완교육', at=G['at']))
     A = {**LAWS, **EXTRA}
     out = dict(at=TODAY, laws={k: dict(n=v[0]) for k, v in A.items() if v[2] or k in want}, rev=[])
     P = GUIDE + '/law.json'

@@ -3,7 +3,7 @@
 -- 16번과 21번이 먼저입니다. 21번을 다시 실행하면 이 파일도 다시 실행합니다.
 begin;
 
--- pv: 고친 모습이 올라와 허용을 기다린다 / redo: 다시 고쳐 달라는 글 / act_by, act_at: 마지막으로 누른 사람과 때
+-- pv: 고친 모습이 올라와 허용을 기다린다 / redo: 반려 사유(그에 맞춰 다시 고친다) / act_by, act_at: 마지막으로 누른 사람과 때
 alter table public.feedback add column if not exists pv boolean not null default false;
 alter table public.feedback add column if not exists redo text not null default '' check (length(redo) <= 1000);
 alter table public.feedback add column if not exists act_by text not null default '';
@@ -21,21 +21,21 @@ grant all on public.feedback_pvs to service_role;
 drop policy if exists feedback_pvs_read on public.feedback_pvs;
 create policy feedback_pvs_read on public.feedback_pvs for select to authenticated using ((select private.my_role()) = 0);
 
--- 허용(ok)과 다시 고쳐 주세요(redo). 본사 안전보건팀만 하고, 고친 모습이 올라온 의견에만 된다. 누른 기록은 logs에도 남는다
+-- 허용(ok)과 반려(no). 반려 사유가 있으면 접수로 돌아가 다시 고치고, 없으면 적용하지 않고 끝낸다(보류). 본사 안전보건팀만 하고, 고친 모습이 올라온 의견에만 된다. 누른 기록은 logs에도 남는다
 create or replace function public.judge_feedback(i uuid, act text, m text default '') returns void
 language plpgsql security definer set search_path = '' as $$
 declare o public.feedback; nm text; t text := btrim(coalesce(m, ''));
 begin
   if private.my_role() is distinct from 0 then raise exception 'not allowed' using errcode = '42501'; end if;
-  if act is null or act not in ('ok', 'redo') or (act = 'redo' and length(t) not between 1 and 1000) then
+  if act is null or act not in ('ok', 'no') or length(t) > 1000 then
     raise exception 'bad request' using errcode = '22023'; end if;
   select * into o from public.feedback f where f.id = i for update;
   if not found or not o.pv or o.status <> 2 then raise exception 'conflict'; end if;
   select coalesce(nullif(p.name, ''), p.login) into nm from public.profiles p where p.id = auth.uid();
-  update public.feedback f set status = case act when 'ok' then 1 else 0 end, ok_at = case act when 'ok' then now() end,
+  update public.feedback f set status = case when act = 'ok' then 1 when t <> '' then 0 else 4 end, ok_at = case act when 'ok' then now() end,
     pv = false, redo = case act when 'ok' then '' else t end, act_by = nm, act_at = now(), updated_at = now() where f.id = i;
   insert into public.logs (uid, by_name, text) values (auth.uid(), nm,
-    '개선 의견 ' || case act when 'ok' then '허용' else '다시 고침 요청' end || ' (' || left(i::text, 8) || ')');
+    '개선 의견 ' || case act when 'ok' then '허용' else '반려' end || ' (' || left(i::text, 8) || ')');
 end $$;
 
 -- Claude가 부르는 것. 고친 모습과 설명을 올리면 승인 대기가 된다

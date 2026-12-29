@@ -1206,7 +1206,7 @@ const accdrag=e=>V==='acc'&&P('acc')>1&&!(NET&&!NET.accok)&&!document.body.class
 document.addEventListener('dragover',e=>{if(accdrag(e)){e.preventDefault();e.dataTransfer.dropEffect='copy';accdg(true)}});
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)accdg(false)});
 document.addEventListener('drop',e=>{accdg(false);if(accdrag(e)){e.preventDefault();const L=[...e.dataTransfer.files];if(memo.av&&!memo.af&&afon()&&afx1()){if(!$('pop').innerHTML)afpick(L,'')}else accfile(L)}});
-addEventListener('beforeunload',e=>{if(memo.aq?.length||memo.ar?.length)e.preventDefault()});
+addEventListener('beforeunload',e=>{if(!TMG&&(memo.aq?.length||memo.ar?.length))e.preventDefault()});
 
 /* ---- 재해자별 산재 서류 ---- 재해 기록 한 건이 폴더 하나다(현장 → 재해자). 서버의 acc_files 표와 잠긴 보관함 accdocs(supabase/52_acc_files.sql). 서버 준비 전에는 탭이 보이지 않는다.
    파일은 고치거나 줄이지 않고 올린 그대로 보관한다. 주민등록번호가 있으므로 기기에는 저장하지 않고 메모리(AF)에만 두며, 로그인 없이 열리는 주소(sign)를 만들지 않고 로그인한 채로 받아서 연다.
@@ -1645,7 +1645,7 @@ document.addEventListener('dragover',e=>{if(ltdrag(e)){e.preventDefault();e.data
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)ltdg(false)});
 document.addEventListener('drop',e=>{ltdg(false);if(ltdrag(e)){e.preventDefault();if(!$('pop').innerHTML)ltdrop([...e.dataTransfer.files])}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='ltpf'&&t.files.length){const L=[...t.files];t.value='';ltdrop(L)}});
-addEventListener('beforeunload',e=>{if(memo.lf&&ltpend().length)e.preventDefault()});
+addEventListener('beforeunload',e=>{if(!TMG&&memo.lf&&ltpend().length)e.preventDefault()});
 document.addEventListener('change',e=>{const t=e.target;if(t.id!=='ltin'||!t.files[0])return;const f=t.files[0];lib2(async()=>{const X=await XL(),b=new X.Workbook();await b.xlsx.load(await f.arrayBuffer());const{L,bad}=ltread(b);if(!L.length)return say('공문번호와 문서명 칸이 있는 대장을 찾지 못했습니다');const old=new Map((await ltall('select=no,title')).map(x=>[x.no,x.title])),N=L.filter(x=>!old.has(x.no)),dif=L.filter(x=>old.has(x.no)&&old.get(x.no)!==x.title);LT.imp=N;say('');
 popbox('엑셀 대장 이관',`<p>문서 ${L.length}건을 찾았습니다. 새로 등록할 문서 <b>${N.length}건</b>, 이미 있는 번호 ${L.length-N.length}건입니다.</p>${N.length?`<div class="scroll" style="max-height:40vh;overflow:auto"><table class="pt">${N.map(x=>`<tr><td style="white-space:nowrap">${x.no}</td><td>${esc(x.title)}</td></tr>`).join('')}</table></div>`:''}${dif.length?`<p class="r">같은 번호에 다른 문서가 이미 있어 등록하지 않습니다: ${dif.map(x=>`${x.no} ${esc(x.title)}`).join(', ')}</p>`:''}${bad.length?`<p class="r">번호를 읽지 못했거나 겹쳐서 등록하지 않습니다: ${bad.map(esc).join(', ')}</p>`:''}${N.length?`<button class="go" data-a="ltimp">${N.length}건 등록</button>`:''}`)});t.value=''});
 setInterval(()=>{if(NET&&V==='ltr'&&!document.hidden&&!setup)ltload()},30000);
@@ -2362,7 +2362,7 @@ const[i,f]=d.ldf.split(','),r=g.rows[+i],n=lnum(v);if(v&&n==null&&(/^(amt|a|b|k|
 document.addEventListener('change',e=>{const i=e.target.dataset.ldu;if(i==null)return;const v=e.target.value;ldrepl(ldcur(),x=>{const r=x.data.rows[+i];if(v==='b'){delete r.c;delete r.w}else{r.c=0;r.w=0}})});
 const lddrag=e=>(V==='card'||V==='car')&&NET&&LD.err!=='off'&&P(V)>1&&!document.body.classList.contains('out')&&[...e.dataTransfer?.types||[]].includes('Files');
 document.addEventListener('dragover',e=>{if(lddrag(e)){e.preventDefault();e.dataTransfer.dropEffect='copy';ltdg(true)}});document.addEventListener('drop',e=>{if(lddrag(e)){e.preventDefault();if(!$('pop').innerHTML)lddrop([...e.dataTransfer.files])}});
-addEventListener('beforeunload',e=>{if(NET&&LD.uid===NET.uid&&LD.dr.size)e.preventDefault()});
+addEventListener('beforeunload',e=>{if(!TMG&&NET&&LD.uid===NET.uid&&LD.dr.size)e.preventDefault()});
 async function ldall(){const o=[];for(;;){const L=await get(`ledgers?select=id,kind,ym,key,data&order=id&limit=500&offset=${o.length}`);o.push(...L);if(L.length<500)return o}}
 async function ldback(L){try{const h=new Set((await get('ledgers?select=kind,ym,key')).map(x=>[x.kind,x.ym,x.key]+''));for(const x of L)if(!h.has([x.kind,x.ym,x.key]+''))await rpc('put_ledger',{p:{...x,rev:0}});LD.at=0;return''}catch(e){if(e.message==='net')throw e;return' 법인카드·법인차 서류는 이관하지 못했습니다'}}
 
@@ -3356,7 +3356,7 @@ document.addEventListener('drop',e=>{if(!apdz(e))return;e.preventDefault();sfdg(
    dept: soorg 안전보건조직도, soem 비상연락체계, sorr 업무분장표, sostop 작업중지권 리스트. 앞의 둘은 작성과 PDF 첨부, 뒤의 둘은 PDF 첨부만 된다.
    data.c가 내용. 조직도 {b:[{n 칸 이름, l 단(1 맨 위~4), p:[{n 이름, r 직급, p 연락처, t 담당}]}]}, 비상연락 {ad 주소, mp 대피 장소, fl 순서, a 추가 현장 연락처, hq 본사, ex:[{n 구분, m 기관, p 전화}], s 저장할 때의 현장 인원}.
    날짜가 바뀐 뒤 고치면 새 기록이 되고 앞의 것은 그대로 남아, 그날의 조직도를 나중에도 낼 수 있다. 같은 날은 한 기록을 고친다.
-   이름과 연락처가 있어 기기에는 저장하지 않는다(메모리 SO, 고치는 중인 것은 memo.so) */
+   이름과 연락처가 있어 저장된 것은 기기에 두지 않는다(메모리 SO). 고치는 중인 것(memo.so)만 임시저장한다(tmso) */
 const SOL=[['soorg','안전보건조직도','자기 현장의 소장, 안전관리자, 보건관리자, 관리감독자, 주임, 팀장을 표시합니다.'],['soem','비상연락체계','사고가 났을 때 연락할 순서와 전화번호입니다. 현장 인원은 위 조직도에서 자동으로 가져옵니다.'],['sorr','안전보건조직 업무분장표(R&R)',''],['sostop','작업중지권 리스트','']],SOK=Object.fromEntries(SOL.map(r=>[r[0],r])),
 SOB=()=>[['안전보건관리책임자 (현장소장)',1],['안전관리자',2],['보건관리자',2],['관리감독자',3],['주임',4],['팀장',4]].map(([n,l])=>({n,l,p:[]})),SOE='안전보건 담당자',
 SOX=()=>[['화재·구조·구급 신고','119'],['범죄·교통사고 신고','112'],['가까운 병원',''],['관할 소방서',''],['관할 경찰서',''],['관할 고용노동청·지청',''],['원청 안전팀','']].map(([n,p])=>({n,m:'',p})),
@@ -3382,7 +3382,7 @@ sotree=c=>`<div class="sot" data-l="0">${[1,2,3,4].map(l=>c.b.filter(b=>b.l===l)
 soempp=(c,P0,pr)=>{const box=(t,h,w)=>`<div class="soc${w?' w':''}"><h3>${t}</h3><div>${h||`<p class="sop sub">${pr?'-':'등록한 연락처가 없습니다.'}</p>`}</div></div>`,nm=L=>L.length?`<div data-l="0">${L.join('')}</div>`:'',fl=c.fl.split('\n').filter(Boolean),t0=(a,b)=>b?`<p><span class="sub">${a}</span> <b data-l="0">${esc(b)}</b></p>`:'';return`${t0('현장 주소',c.ad)}${t0('비상 대피 장소',c.mp)}${fl.length?`<ol class="sofl" data-l="0">${fl.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}<div class="soe">${box('현장',nm([...P0.map(p=>soman(p,p.b)),...c.a.map(p=>soman(p))]),P0.length+c.a.length>10)}${box('본사',nm(c.hq.map(p=>soman(p))))}${box('관계기관',c.ex.map(e=>`<div class="sop"><p data-l="0"><span class="sub">${esc(e.n)}</span> <b>${esc(e.m)}</b></p>${e.p?`<span data-l="0">${ogtel(e)}</span>`:pr?'':'<span class="tag w">전화번호 미입력</span>'}</div>`).join(''))}</div>`};
 F.sorg=()=>{if(!NET)return'<p class="pan">로그인한 뒤에 사용할 수 있습니다.</p>';if(memo.so&&memo.so.u!==NET.uid)delete memo.so;if(memo.sok&&memo.sok.u!==NET.uid)delete memo.sok;if(memo.so)return soform(memo.so);setTimeout(soload);const s=sosite(),w=sow(),ok=SO.u===NET.uid&&SO.rows,er=SO.err?`<p class="pan r b">${SO.err==='net'?'인터넷을 확인해 주세요. 연결되면 다시 불러옵니다.':'불러오지 못했습니다. 잠시 후 다시 열어 주세요.'}</p>`:'';
 if(!ok)return er||'<p class="pan">불러오는 중입니다.</p>';
-const kp=memo.sok?`<section class="pan row btw"><p class="b">저장하지 않은 수정 내용이 있습니다. <span data-l="0">${esc(sname(memo.sok.s))}</span> <span>${FMS[memo.sok.k]}</span></p><div class="row"><button class="go" data-a="soback">이어서 수정</button><button data-a="sodrop">버리기</button></div></section>`:'';
+const kp=memo.sok?`<section class="pan row btw"><p class="b">임시저장한 수정 내용이 있습니다. <span data-l="0">${esc(sname(memo.sok.s))}</span> <span>${FMS[memo.sok.k]}</span></p><div class="row"><button class="go" data-a="soback">이어서 수정</button><button data-a="sodrop">버리기</button></div></section>`:'';
 if(!s)return`<div class="stk">${er}${kp}<section class="pan"><h2>현장 선택</h2>${SS().map(x=>`<div class="li"><div class="x"><b data-l="0">${esc(x.name)}</b><div class="row" style="margin-top:4px">${SOL.map(([k,n])=>{const r=sorows(k,x.id)[0];return`<span class="tag ${r?'k':''}"><span>${n}</span> <span>${r?r.date:'없음'}</span></span>`}).join('')}</div></div><button data-a="sogo" data-id="${esc(x.id)}">열기</button></div>`).join('')||'<p>담당 현장이 없습니다.</p>'}</section></div>`;
 return`<div class="stk">${er}${kp}${SOL.map(([k,n,t])=>{const L=sodoc(k,s),wr=k==='soorg'||k==='soem',r=wr&&(memo.sov&&L.find(r=>r.id===memo.sov)||L[0]),old=r&&r!==L[0],D=sorows(k,s).filter(r=>r.pdf),c=r&&sowash(k,r.c);
 return`<section class="pan stk" data-apd="${k}"><div class="row btw"><h2>${n}</h2><div class="row">${old?`<button class="go" data-a="soold">최신 내용 보기</button>`:wr&&w?`<button class="go" data-a="soedit" data-k="${k}">${r?'수정하기':'작성'}</button>`:''}${r?`<button data-a="soprint" data-id="${esc(r.id)}">인쇄</button>`:''}${w?`<button data-a="apadd" data-k="${k}">PDF 첨부</button>`:''}${L.length>1?`<button data-a="sohist" data-k="${k}">지난 내용</button>`:''}</div></div>
@@ -3390,7 +3390,7 @@ ${old?`<p class="b">${r.date} 작성한 지난 내용입니다.</p>`:''}${r?`<p 
 ${D.length?`<div>${D.slice(0,6).map(r=>`<div class="li"><div class="x"><p data-l="0">${esc(r.pdf)}</p><p class="sub">${r.date}${r.who?` · <span data-l="0">${esc(r.who)}</span>`:''}</p></div><button data-a="appdf" data-id="${esc(r.id)}">열기</button></div>`).join('')}</div>`:''}</section>`}).join('')}</div>`};
 /* 수정 화면. data-so는 memo.so.c 안의 자리이고, 입력하는 대로 메모리에 담는다 */
 const soi=(at,v,n,x='')=>`<label class="f">${n}<input data-so="${at}" value="${esc(v)}" autocomplete="off" ${x}></label>`,sorow=(at,p,i)=>`<div class="sor"><div class="fg">${soi(`${at}.${i}.n`,p.n,'이름','maxlength="40"')}${soi(`${at}.${i}.r`,p.r,'직급','maxlength="20" list="so_r"')}${soi(`${at}.${i}.p`,p.p,'연락처','maxlength="20" inputmode="tel"')}${soi(`${at}.${i}.t`,p.t,'담당','maxlength="40"')}</div><button class="sm" data-a="sorm" data-at="${at}" data-i="${i}">삭제</button></div>`,soadd=(at,t='인원 추가')=>`<button data-a="soadd" data-at="${at}" style="justify-self:start">${t}</button>`;
-function soform(x){const c=x.c,bar=`<div class="row"><button class="go" data-a="sosave">저장</button><button data-a="socancel">취소</button></div>`;return`<div class="stk"><section class="pan stk"><div class="row btw"><h2><span data-l="0">${esc(sname(x.s))}</span> <span>${FMS[x.k]}</span></h2>${bar}</div><div class="row"><button data-a="soimp">${x.k==='soorg'?'안전보건팀 조직도에서 불러오기':'본사 연락처 불러오기'}</button></div>${x.k==='soorg'?'<p class="sub">저장하면 이 현장 근로자도 QR 화면에서 볼 수 있습니다. 전화번호는 근로자에게 보이지 않습니다.</p>':''}</section>
+function soform(x){const c=x.c,bar=`<div class="row"><button class="go" data-a="sosave">저장</button><button data-a="socancel">취소</button></div>`;return`<div class="stk"><section class="pan stk"><div class="row btw"><h2><span data-l="0">${esc(sname(x.s))}</span> <span>${FMS[x.k]}</span></h2>${bar}</div><p class="sub">입력한 내용은 이 기기에 자동으로 임시저장됩니다.</p><div class="row"><button data-a="soimp">${x.k==='soorg'?'안전보건팀 조직도에서 불러오기':'본사 연락처 불러오기'}</button></div>${x.k==='soorg'?'<p class="sub">저장하면 이 현장 근로자도 QR 화면에서 볼 수 있습니다. 전화번호는 근로자에게 보이지 않습니다.</p>':''}</section>
 ${x.k==='soorg'?c.b.map((b,i)=>`<section class="pan stk"><div class="fg">${soi(`b.${i}.n`,b.n,'칸 이름','maxlength="40"')}<label class="f">위치<select data-so="b.${i}.l">${['맨 위','둘째 줄','셋째 줄','맨 아래'].map((t,j)=>`<option value="${j+1}"${b.l===j+1?' selected':''}>${t}</option>`).join('')}</select></label></div>${b.p.map((p,j)=>sorow(`b.${i}.p`,p,j)).join('')}<div class="row btw">${soadd(`b.${i}.p`)}<button class="sm" data-a="sorm" data-at="b" data-i="${i}">칸 삭제</button></div></section>`).join('')+`<button data-a="soadd" data-at="b" style="justify-self:start">칸 추가</button>`
 :`<section class="pan stk"><div class="fg">${soi('ad',c.ad,'현장 주소 (119 신고 때 말할 주소)','maxlength="120"')}${soi('mp',c.mp,'비상 대피 장소','maxlength="120"')}</div><label class="f">연락 순서 (한 줄에 한 단계)<textarea data-so="fl" rows="5" maxlength="1000">${esc(c.fl)}</textarea></label></section>
 <section class="pan stk"><h2>현장</h2><p class="sub">조직도에 있는 인원은 자동으로 표시됩니다. 조직도에 없는 연락처만 추가해 주세요.</p>${c.a.map((p,j)=>sorow('a',p,j)).join('')}${soadd('a')}</section>
@@ -3407,12 +3407,12 @@ const now=(await get(`audits?select=id,rev,date,by:updated_by&dept=eq.${x.k}&sit
 if(!force&&!mine&&(now?.id!==x.base?.id||now?.rev!==x.base?.rev))return soclash();
 let id=now?.date===d?now.id:await soid(x.k,x.s,d),rev=now?.date===d?now.rev:(await get('audits?select=rev&id=eq.'+id))[0]?.rev||0;x.try=id+'/'+rev;
 try{await rpc('put_audit',{p:{id,rev,dept:x.k,site:x.s,date:d,data:{fin:1,who:me(),c}}})}catch(e){if(/conflict/.test(e.detail||'')){x.try='';return soclash()}if(e.status===403)return say(WHY.denied);throw e}
-if(memo.so===x)delete memo.so;delete memo.sok;delete memo.sov;$('pop').innerHTML='';log(`${sname(x.s)} ${FMS[x.k]} 저장`);save();await soload(1);draw();say('저장했습니다')}
+if(memo.so===x)delete memo.so;delete memo.sok;delete memo.sov;tmso().catch(()=>{});$('pop').innerHTML='';log(`${sname(x.s)} ${FMS[x.k]} 저장`);save();await soload(1);draw();say('저장했습니다')}
 /* 인쇄: 한 장에 들어갈 때까지 줄인다 */
 function sopaper(r){const org=r.dept==='soorg',c=sowash(r.dept,r.c);return`<div class="doc sopg"><h1>${esc(sname(r.site))} ${FMS[r.dept]}</h1><p class="sod">기준일 ${sodt(r)}</p>${org?sotree(c):soempp(c,soemp(r,r.site),1)}</div>`}
 Object.assign(A,{sogo(b){site=b.dataset.id;delete memo.sov;draw()},soold(){delete memo.sov;draw(1)},
-soedit(b){const k=b.dataset.k,s=sosite(),r=sodoc(k,s)[0];if(!s)return;const c=sowash(k,r?.c);if(!r){if(k==='soorg')c.b=SOB();else Object.assign(c,{ex:SOX(),fl:SOF})}delete memo.sok;memo.so={u:NET.uid,k,s,c,base:r&&{id:r.id,rev:r.rev}};draw();if(!r)A.soimp()},
-socancel(){const x=memo.so;if(x?.dirty)memo.sok=x;delete memo.so;draw()},soback(){memo.so=memo.sok;delete memo.sok;site=memo.so.s;draw()},sodrop(){delete memo.so;delete memo.sok;$('pop').innerHTML='';soload(1);draw()},
+soedit(b){const k=b.dataset.k,s=sosite(),r=sodoc(k,s)[0];if(!s)return;const c=sowash(k,r?.c);if(!r){if(k==='soorg')c.b=SOB();else Object.assign(c,{ex:SOX(),fl:SOF})}delete memo.sok;memo.so={u:NET.uid,k,s,c,base:r&&{id:r.id,rev:r.rev}};memo.so.o=canon(sotidy(k,c));draw();if(!r)A.soimp()},
+socancel(){const x=memo.so;if(sodty(x))memo.sok=x;delete memo.so;draw()},soback(){memo.so=memo.sok;delete memo.sok;site=memo.so.s;draw()},sodrop(){delete memo.so;delete memo.sok;tmso().catch(()=>{});$('pop').innerHTML='';soload(1);draw()},
 sosave(b){const x=memo.so;if(x)smgo(b,()=>sosend(x,b.dataset.ok))},
 soadd(b){const at=b.dataset.at,x=memo.so,L=soat(x.c,at);L.push(at==='b'?{n:'',l:4,p:[]}:at==='ex'?{n:'',m:'',p:''}:{n:'',r:'',p:'',t:''});x.dirty=1;draw(1);document.querySelector(`[data-so="${at}.${L.length-1}.n"]`)?.focus()},
 sorm(b){const L=soat(memo.so.c,b.dataset.at),i=+b.dataset.i,o=L[i];if((o.n||o.p?.length)&&!b.dataset.ok){b.dataset.ok=1;b.textContent='한 번 더 누르면 삭제';return}L.splice(i,1);memo.so.dirty=1;draw(1)},
@@ -3714,7 +3714,7 @@ const skey=u=>'srv:'+u,srange=u=>IDBKeyRange.bound(skey(u)+':d:',skey(u)+':d:\uf
 function persist(L=changes()){const{base,...meta}=NET,u=NET.uid,D=[...DD],w=wipe,{sites,perm,users,log,cur,role}=S;DD.clear();wipe=false;return kvdo('readwrite',o=>{if(w)o.delete(srange(u));for(const d of D)o.put([...BD.get(d)||[]].map(k=>[k,base[k]]),skey(u)+':d:'+d);o.put({...meta,s:{sites,perm,users,log,cur,role},pend:L.map(x=>x.row)},skey(u))}).then(()=>{nosave=false},()=>{nosave=true;wipe||=w;D.forEach(d=>DD.add(d))})}
 /* 로그아웃하면 기기에 받아 둔 사진, 서명, 도장도 지운다. 아직 못 보낸 기록이나 작성 중인 서류에 적힌 사진은 남긴다. PC 보관 파일에서 불러온 사진은 다시 불러오면 된다 */
 async function picwipe(){const d=await idb(),ask=f=>new Promise((ok,no)=>{const q=f(d.transaction('kv').objectStore('kv'));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}),K=(await ask(o=>o.getAllKeys())).filter(k=>typeof k==='string'),need=new Set();for(const k of K)if(/^(sam|smf):/.test(k)||/^srv:[^:]+$/.test(k))for(const m of JSON.stringify(await ask(o=>o.get(k))??'').matchAll(/"([fs]:[^"]+)"/g))need.add(m[1]);const X=K.filter(k=>/^[fs]:/.test(k)&&!need.has(k));if(X.length)await kvdo('readwrite',o=>X.forEach(k=>o.delete(k)))}
-const forget=u=>kvdo('readwrite',o=>{o.delete(skey(u));o.delete(srange(u))});
+const forget=u=>kvdo('readwrite',o=>{o.delete(skey(u));o.delete(srange(u));o.delete('tmp:'+u);o.delete(`tmp:${u}:so`)});
 async function reopen(uid){const c=await load(skey(uid)).catch(()=>0);if(!c)return false;if(c.S){const{S:s,base,...n}=c;NET=n;setbase(base);S=fix2(s);return true}
 const d=await idb(),L=await new Promise((ok,no)=>{const q=d.transaction('kv').objectStore('kv').getAll(srange(uid));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}),{s,pend,...n}=c;NET=n;setbase({});const R=[],K=[];for(const day of L)for(const[k,b]of day){setb(k,b);if(b.j===null)continue;const i=k.indexOf('\n'),x={kind:k.slice(0,i),id:k.slice(i+1),site:b.s,date:b.d,parent:b.p,data:JSON.parse(b.j)};if(wash(x))b.j=canon(x.data);(kid(x.kind)?K:R).push(x)}DD.clear();S=fix2(s);applyrows(R,1);applyrows(K,1);applyrows(pend);return true}
 function netsave(){const L=changes();NET.wait=L.length+side().length+Object.keys(NET.up).length;const p=persist(L);bar();clearTimeout(netsave.t);netsave.t=setTimeout(()=>sync(),300);return p}
@@ -3750,7 +3750,7 @@ function bar(){const b=$('net');if(!b)return;const L=!NET?(S&&!document.body.cla
 function netchip(){let c=$('netc');const n=NET&&(netmsg||netslow)?NET.wait:0,on=n&&$('net').getBoundingClientRect().bottom<0;if(!c){if(!on)return;c=document.createElement('button');c.id='netc';c.dataset.a='netup';document.body.append(c)}c.hidden=!on;if(on)c.textContent=`아직 안 보냄 ${n}건`}
 addEventListener('scroll',netchip,{passive:true});addEventListener('offline',()=>{if(NET&&!QR){netmsg='net';bar()}});
 const blankS=()=>({...base(),sample:false,users:[],sites:[],cyc:[],cases:[]});
-async function netopen(){try{await netopen1()}catch(e){if(e.message!=='off'||!await wkhome())throw e}}
+async function netopen(){try{await netopen1();setTimeout(()=>{if(NET)tmback()})}catch(e){if(e.message!=='off'||!await wkhome())throw e}}
 async function netopen1(){tabin();const uid=AU.uid,c=await reopen(uid);if(c)NET.sat=0;else{setbase0();NET={uid,base:{},up:{},logs:[],cur:'',sites:{},users:{},perm:structuredClone(PERM)};S=blankS()}S.cur=uid;if(c&&S.users.some(u=>u.id===uid)){sync()}else await sync(1);document.body.classList.remove('out');setup='';if(pickl!==null){const l=pickl;pickl=null;await savelang(l).catch(()=>{})}
 if(!S.sites.length)setup=!U().role?'mig':'none';if(setup)return setupview();GO();bar();geosync()}
 const fix2=s=>({...blankS(),...s});
@@ -5428,16 +5428,29 @@ new MutationObserver(hvrec).observe($('pop'),{childList:true});for(const i of['f
    sessionStorage에 두었다가 다시 채운다. 그렇게 남길 수 없는 것(brkeep)이 있거나 서버에 닿지 않으면 첫 화면으로만 간다 */
 const BRK='hiba-brand',BRM=/^(tk|o[tln]|by|p[edn]|ek|fnl|(nt|ko|rs)_.+)$/;let BRT=0;
 function brkeep(){const f=memo.af,o=f?.id&&S.acc.find(x=>x.id===f.id),l=memo.lf;
-if(memo.aq?.length||memo.ar?.length||f&&(o?canon(o)!==canon(f):Object.keys(f).some(k=>k!=='site'&&f[k])))return'재해 기록';if(memo.so?.dirty||memo.sok)return'현장 조직도·비상연락';
+if(memo.aq?.length||memo.ar?.length||f&&(o?canon(o)!==canon(f):Object.keys(f).some(k=>k!=='site'&&f[k])))return'재해 기록';if(sodty(memo.so)||memo.sok)return'현장 조직도·비상연락';
 if(l&&(l.no||l.nd||ltpend().length))return'공문·기안';if(LD.dr.size)return'법인카드·법인차 사용내역';if(FB.f?.body?.trim()||FB.f?.imgs?.length)return'개선 의견';return''}
+/* 임시저장: 저장 전 내용이 있어도 새로고침을 막지 않는다. "하이바"를 누를 때 이 기기(kv의 tmp:아이디)에 두었다가 다시 열리면 채우고 바로 지운다.
+   현장 조직도·비상연락은 고치는 대로 tmp:아이디:so에 두어 그냥 새로고침하거나 창이 꺼져도 남는다. 로그아웃하면 지운다(forget). 공상은 이 기기에 두지 않으므로 전처럼 알린다 */
+let TMG=0,TMT=0;const tmkey=()=>'tmp:'+NET.uid,sodty=x=>!!x?.dirty&&canon(sotidy(x.k,x.c))!==x.o;
+async function tmput(){const f=memo.af,a=brkeep()==='재해 기록';if(a&&canon([f,memo.aq,memo.ar]).includes(GSN))return 0;clearTimeout(TMT);
+try{await tmso();const o={at:Date.now()};if(a)Object.assign(o,{af:f,aq:memo.aq,ar:memo.ar});if(memo.lf&&(memo.lf.no||memo.lf.nd||ltpend().length))Object.assign(o,{lf:memo.lf,np:ltpend()});if(LD.dr.size&&LD.uid===NET.uid)o.dr=LD.dr;if(FB.f?.body?.trim()||FB.f?.imgs?.length)o.f=FB.f;if(Object.keys(o).length>1)await kvput(tmkey(),o);return 1}catch(e){console.error(e);return 0}}
+async function tmso(){clearTimeout(TMT);if(!NET)return;const x=memo.so||memo.sok,k=tmkey()+':so';if(x&&x.u===NET.uid&&sodty(x)){const{imp,...o}=x;tmso.on=1;await kvput(k,{at:Date.now(),x:o})}else if(tmso.on!==0){tmso.on=0;await kvdel(k)}}
+async function tmback(){const N=NET,k=tmkey();delete tmso.on;try{const o=await load(k),s=await load(k+':so');if(o)await kvdel(k);if(NET!==N)return;const ok=x=>x&&Date.now()-x.at<6048e5,L=[];if(s&&!ok(s))await kvdel(k+':so');
+if(ok(s)&&!memo.so&&!memo.sok&&SOK[s.x?.k]&&SS().some(z=>z.id===s.x.s)){memo.sok=s.x;L.push('현장 조직도·비상연락')}
+if(ok(o)){if(o.af||o.aq||o.ar){for(const i of['af','aq','ar'])if(o[i])memo[i]=o[i];L.push('재해 기록')}if(o.lf){memo.lf=o.lf;if(o.np?.length)LT.np={id:o.lf.id,L:o.np};L.push('공문·기안')}if(o.dr?.size&&!LD.dr.size){LD={dr:o.dr,uid:N.uid};L.push('법인카드·법인차 사용내역')}if(o.f){FB={uid:N.uid,f:o.f,tab:'new',at:0};L.push('개선 의견')}}
+if(L.length){draw(1);say(L.length>1?'임시저장한 내용을 다시 불러왔습니다. 그 메뉴를 열면 이어서 작성할 수 있습니다':`임시저장한 ${L[0]} 내용을 다시 불러왔습니다. 그 메뉴를 열면 이어서 작성할 수 있습니다`)}}catch(e){console.error(e)}}
+for(const e of['input','change','click'])document.addEventListener(e,()=>{if(NET&&V==='sorg'){clearTimeout(TMT);TMT=setTimeout(()=>tmso().catch(()=>{}),600)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&NET&&(memo.so||memo.sok))tmso().catch(()=>{})});
 const brput=o=>sessionStorage.setItem(BRK,JSON.stringify({u:NET?.uid,site,d:date===TD?'':date,D,m:Object.fromEntries(Object.entries(memo).filter(([k,v])=>BRM.test(k)&&typeof v==='string')),...o}));
 A.brand=async()=>{if(BRT)return;if(hvdirty()&&Date.now()-HA>5e3){HA=Date.now();return say('입력 중인 내용이 있습니다. 한 번 더 누르면 첫 화면으로 갑니다')}
 HA=0;BRT=1;try{if(HD){hwcommit();await hwkeep()}const x=memo.sd,h=HD;A.tab({dataset:{v:'home'}});scrollTo(0,0);if(hvoff())return;
-const k=brkeep();if(k)return say(`저장하지 않은 ${k} 내용이 있어 새로고침하지 않았습니다`);if(h?.err)return say(h.err);
+const k=brkeep();if(h?.err)return say(h.err);
 if(x?.t)await smkeep(x);clearTimeout(save.t);await save();if(nosave)return say('이 기기에 보관하지 못해 새로고침하지 않았습니다');
 const ok=await fetch(location.pathname,{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(6000)}).then(r=>r.ok,()=>false);if(!ok)return say('인터넷에 연결되지 않아 새로고침하지 않았습니다');
-/* 기다리는 동안 다른 일을 시작했으면 그대로 둔다 */if(V!=='home'||typing()||brkeep())return;
-brput();location.reload()}
+/* 기다리는 동안 다른 일을 시작했으면 그대로 둔다 */if(V!=='home'||typing())return;
+if(k&&!await tmput())return say(`저장하지 않은 ${k} 내용이 있어 새로고침하지 않았습니다`);
+TMG=1;brput();location.reload()}
 catch(e){console.error(e);say('새로고침하지 못했습니다. 잠시 뒤 다시 눌러 주세요')}finally{BRT=0}};FREE.push('brand');
 /* ---- 개선의견 반영 안내 ---- 켜 둔 화면보다 새 화면이 올라오면 띠를 띄우고, 누르면 "하이바"처럼 글을 남긴 채 새로고침한다.
    허용이나 승인을 누른 기기는 그 의견이 반영 완료가 되고 새 화면도 올라왔을 때 저절로 새로고침한다. 입력하거나 서류를 작성하는 중이면 띠만 띄운다 */

@@ -18,6 +18,8 @@ const PT={
 ap:['결재할 서류가 있습니다','Có hồ sơ cần duyệt','有待审批的文件','Есть документы на согласование','Батлах бичиг баримт байна'],
 hq:['본사가 확인할 서류가 있습니다','Có hồ sơ trụ sở cần kiểm tra','有待总部确认的文件','Есть документы для проверки головным офисом','Төв оффис шалгах бичиг баримт байна'],
 late:['밀린 서류가 있습니다','Có hồ sơ quá hạn','有逾期未完成的文件','Есть просроченные документы','Хугацаа хэтэрсэн бичиг баримт байна'],
+edu:['직무교육 기한이 다가옵니다','Sắp đến hạn đào tạo nghiệp vụ','岗位培训期限即将到期','Приближается срок обучения по должности','Албан үүргийн сургалтын хугацаа дөхөж байна'],
+edux:['직무교육 기한이 지났습니다','Đã quá hạn đào tạo nghiệp vụ','岗位培训期限已过','Срок обучения по должности истёк','Албан үүргийн сургалтын хугацаа хэтэрсэн'],
 on:['알림이 켜졌습니다','Đã bật thông báo','通知已开启','Уведомления включены','Мэдэгдэл асаалттай боллоо'],
 test:['시험 알림입니다','Đây là thông báo thử','这是测试通知','Это пробное уведомление','Энэ бол туршилтын мэдэгдэл'],
 n:['#건','# mục','# 项','# шт.','# зүйл'],
@@ -27,8 +29,8 @@ y:['어제까지 끝내지 못한 서류 #','Hồ sơ chưa xong tính đến h�
 go:['눌러서 하이바를 엽니다','Nhấn để mở HI-BA','点击打开 HI-BA','Нажмите, чтобы открыть HI-BA','Дарж HI-BA-г нээнэ үү'],
 hi:['처리할 서류가 있으면 이렇게 알려 드립니다','Chúng tôi sẽ báo như thế này khi có hồ sơ cần xử lý','有待处理的文件时会这样通知您','Так мы сообщим о документах, требующих действий','Боловсруулах бичиг баримт байвал ингэж мэдэгдэнэ']};
 self.addEventListener('push',e=>{let m={};try{m=e.data.json()||{}}catch{}
-  const l=PT.ap[m.l]?m.l:0,t=(k,n)=>PT[k][l].replace('#',()=>n),k=['ap','late','on','test'].includes(m.k)?m.k:'',n=+m.n||0,s=+m.s||0,hq=m.r===0,many=s>1?t('s',s):'';
-  const body=k==='ap'?t('n',n)+many:k==='late'?hq?t('hs',s):t('y',t('n',n))+many:k?t('hi'):t('go');
+  const l=PT.ap[m.l]?m.l:0,t=(k,n)=>PT[k][l].replace('#',()=>n),k=['ap','late','edu','edux','on','test'].includes(m.k)?m.k:'',n=+m.n||0,s=+m.s||0,hq=m.r===0,many=s>1?t('s',s):'';
+  const body=k==='ap'?t('n',n)+many:k==='late'?hq?t('hs',s):t('y',t('n',n))+many:k==='on'||k==='test'?t('hi'):t('go');
   e.waitUntil(self.registration.showNotification(k?t(k==='ap'&&hq?'hq':k):'하이바',{body,tag:'hiba-'+(k||'x'),renotify:true,icon:'icon-192.png',lang:['ko','vi','zh','ru','mn'][l]}))});
 /* 이미 열린 하이바가 있으면 앞으로 꺼내고, 없으면 새로 연다. 근로자 QR 화면(#q-)은 건드리지 않는다 */
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil((async()=>{

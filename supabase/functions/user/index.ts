@@ -1,4 +1,5 @@
 // 하이바 계정 관리: 본사 안전팀만 직원 계정을 만들고(가입 신청 수락 포함) 비밀번호를 새로 정한다.
+// 현장 근로자 계정은 본사가 수락을 맡긴 현장 직원이 자기 현장에서 만든다. 지우는 것은 본사도 할 수 있다. 할 수 있는지는 서버 함수 worker_*(68번 SQL)가 정한다.
 // 비밀 키는 Supabase가 이 기능 안에만 넣어 주며, 여기에 적지 않는다.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -23,9 +24,40 @@ Deno.serve(async (req) => {
     const { data: { user } } = await db.auth.getUser(jwt);
     if (!user) return reply(401, { error: "다시 로그인해 주세요" });
     const { data: boss } = await db.from("profiles").select("role, active").eq("id", user.id).maybeSingle();
-    if (!boss?.active || boss.role !== 0) return reply(403, { error: "본사 안전팀만 할 수 있습니다" });
+    if (!boss?.active) return reply(403, { error: "본사 안전팀만 할 수 있습니다" });
 
     const b = await req.json();
+    const uuid = /^[0-9a-f-]{36}$/;
+    if (b.action === "waccept") {
+      const id = String(b.id ?? ""), site = String(b.site ?? "");
+      if (!uuid.test(id)) return reply(400, { error: "없는 신청입니다" });
+      const { data: s, error: e1 } = await db.rpc("worker_take", { u: user.id, i: id, t: site });
+      if (e1) throw e1;
+      if (!s) return reply(403, { error: "이미 처리했거나 수락할 수 없는 신청입니다" });
+      const { data, error } = await db.auth.admin.createUser({ email: `${s.login}@hiba.local`, password_hash: s.hash, email_confirm: true });
+      if (error) {
+        console.error(error);
+        return reply(400, { error: error.code === "email_exists" ? "이미 있는 아이디입니다. 거절한 뒤 다른 아이디로 다시 신청받아 주세요" : "계정을 만들지 못했습니다. 잠시 뒤 다시 해 주세요" });
+      }
+      const { data: ok, error: e2 } = await db.rpc("worker_add", { u: user.id, i: id, t: site, w: data.user.id });
+      if (e2 || !ok) {
+        if (e2) console.error(e2);
+        await db.auth.admin.deleteUser(data.user.id);
+        return reply(500, { error: "계정을 만들지 못했습니다" });
+      }
+      return reply(200, { id: data.user.id, login: s.login });
+    }
+    if (b.action === "wdrop") {
+      const id = String(b.id ?? "");
+      if (!uuid.test(id)) return reply(400, { error: "없는 계정입니다" });
+      const { data: ok, error: e1 } = await db.rpc("worker_can", { u: user.id, w: id });
+      if (e1) throw e1;
+      if (!ok) return reply(403, { error: "이미 삭제했거나 삭제할 수 없는 계정입니다" });
+      const { error } = await db.auth.admin.deleteUser(id);
+      if (error) throw error;
+      return reply(200, { ok: true });
+    }
+    if (boss.role !== 0) return reply(403, { error: "본사 안전팀만 할 수 있습니다" });
     // 가입 신청 수락: 본인이 정한 비밀번호는 바뀐 값(hash)만 옮기고, 역할과 현장은 수락하는 사람이 정한다
     if (b.action === "accept") {
       const id = String(b.id ?? ""), role = Number(b.role);

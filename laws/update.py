@@ -13,7 +13,7 @@
   장을 고친 뒤에는 그 장에 at(고친 날, 예: 20270428)을 적어야 하이바의 "법 개정 확인" 표시가 사라진다.
 - 사이트가 자주 끊기므로 다시 받는다. 끝까지 못 받으면 laws.json을 고치지 않고 멈춘다.
 """
-import difflib, hashlib, html, json, os, re, subprocess, sys, tempfile, time
+import difflib, hashlib, html, json, os, re, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
@@ -38,11 +38,13 @@ def get(path):
     p = os.path.join(CACHE, hashlib.md5((SITE + path).encode()).hexdigest())
     if os.path.exists(p):
         return open(p, encoding='utf8', errors='replace').read()
+    # 같은 글을 두 곳에서 함께 받을 수 있어 받는 중인 파일 이름을 따로 쓴다
+    t = f'{p}.{threading.get_ident()}'
     for _ in range(40):
-        r = subprocess.run(['curl', '-sSfL', '--compressed', '--connect-timeout', '5', '-m', '40', '-A', 'Mozilla/5.0', '-o', p + '.t', SITE + path],
+        r = subprocess.run(['curl', '-sSfL', '--compressed', '--connect-timeout', '5', '-m', '40', '-A', 'Mozilla/5.0', '-o', t, SITE + path],
                            capture_output=True)
-        if not r.returncode and os.path.getsize(p + '.t') > 500:
-            os.replace(p + '.t', p)
+        if not r.returncode and os.path.getsize(t) > 500:
+            os.replace(t, p)
             return open(p, encoding='utf8', errors='replace').read()
         time.sleep(1)
     raise SystemExit('받지 못했습니다: ' + path)
@@ -73,6 +75,7 @@ def articles(v):
     s = body(v)
     if 'id="arDivArea"' in s:  # 부칙 앞까지
         s = s[:s.rfind('<', 0, s.find('id="arDivArea"'))]
+    s = s.replace('·', 'ㆍ').replace('&middot;', 'ㆍ')  # 가운뎃점 모양만 다른 글은 바뀐 것으로 보지 않는다
     out = {}
     s = re.sub(r'<a name="J\d+:\d+"[^>]*>\s*</a>', '\n', s)
     # 아직 시행되지 않은 글이 "[시행일: 2027. 4. 28.] 제51조"를 달고 지금 글 아래에 함께 오기도 한다
@@ -123,7 +126,8 @@ def diff(x, y):
         elif a and b and not gone and a[0] != b[0]:
             o, n = f'제목: {a[0]}\n{o}'.strip(), f'제목: {b[0]}\n{n}'.strip()
         if o or n:
-            out.append(dict(a=k, t=(b if b and not gone else a)[0], c=c, o=o, n=n))
+            m = re.findall(r'(\d{4})\.\s*(\d+)\.\s*(\d+)\.', ' '.join(re.findall(r'[<\[][^<>\[\]]*[>\]]', b[1]))) if b else []
+            out.append(dict(a=k, t=(b if b and not gone else a)[0], c=c, o=o, n=n, m=max((f'{y}{int(m):0>2}{int(d):0>2}' for y, m, d in m), default='')))
     return out
 
 
@@ -187,17 +191,19 @@ def make():
                               **notes.get(i, {}))
             rev[i]['a'] += [dict(d, e=v['ef']) for d in diff(articles(p), articles(v))]
     rev = list(rev.values())
-    # 같은 날 시행되는 것은 글이 서로 같다. 개정문에 적힌 쪽에 붙인다
+    # 같은 날 시행되는 것은 글이 서로 같다. 개정문에 적힌 쪽에 붙인다. 둘 다 적혀 있으면 조문 끝의 개정일이 공포일과 같은 쪽에 붙인다
     for r in rev:
         for q in rev:
             if q is not r and q['k'] == r['k'] and set(q['efs']) & set(r['efs']):
                 for d in [d for d in r['a'] if d['e'] in q['efs']]:
                     n = f"제{d['a'].split('의')[0]}조"
-                    if n not in r['doc'] and n in q['doc']:
+                    if n in q['doc'] and (n not in r['doc'] or d['m'] == q['prom'] != r['prom']):
                         r['a'].remove(d)
                         q['a'].append(d)
     for r in rev:
         del r['doc']
+        for d in r['a']:
+            del d['m']
     rev.sort(key=lambda r: (r['prom'], r['i']), reverse=True)
     return dict(at=TODAY, laws=laws, rev=rev)
 

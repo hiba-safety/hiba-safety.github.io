@@ -3407,19 +3407,27 @@ cvahf=d=>{const y=+d.slice(2,4),m=+d.slice(5,7);return`’${p2(m<4?y-1:y)}년 ${
 cvaro=t=>{const c=t.charCodeAt(t.length-1)-44032,j=c%28;return t+(c<0||c>11171||!j||j===8?'로':'으로')},
 /* 이름은 양식처럼 한 글자씩 띄운다. '홍길동 이사'처럼 직위를 붙여도 된다 */
 cvanm=t=>t.replace(/^[가-힣]{2,4}(?=\s|$)/,n=>[...n].join(' ')),
-cvatx=x=>{const v=k=>smv2(x,k)||'      ',b=smv2(x,'bd');return b||(x.dept==='cvawm'?`상기인은 ${smv2(x,'sp')||v('pj')}에서 탁월한 안전·보건 관리 업무를 수행하여 ${v('hf')} 안전·보건관리 업무수행 평가에서 ${cvaro(v('aw'))} 선정되어 이에 표창합니다.`:`상기 현장은 당사의 안전·보건 경영방침과 목표 달성을 위하여 현장소장 및 전 직원의 탁월한 업무 수행으로 ${v('hf')} ${cvaro(v('aw'))} 선정되어 이에 표창합니다.`)},
+cvatx=x=>{const v=k=>smv2(x,k)||'      ',b=smv2(x,'bd');return b||(x.dept==='cvawm'?`상기인은 ${smv2(x,'sp')||v('pj')}에서 탁월한 안전·보건\n관리 업무를 수행하여 ${v('hf')} 안전·보건관리\n업무수행 평가에서 ${cvaro(v('aw'))} 선정되어\n이에 표창합니다.`:`상기 현장은 당사의 안전·보건 경영방침과 목표 달성을\n위하여 현장소장 및 전 직원의 탁월한 업무 수행으로\n${v('hf')} ${cvaro(v('aw'))} 선정되어\n이에 표창합니다.`)},
 cvabody=(x,ed)=>smv2(x,'bd')&&ed?`<label class="f">본문<textarea rows="3" id="sf_bd" data-sf="bd" data-l="0" maxlength="500">\n${esc(smv2(x,'bd'))}</textarea></label><div class="row"><button data-a="cvabd" data-i="0">자동 문구로 되돌리기</button></div>`:`<p id="cvabt" data-l="0" style="white-space:pre-wrap">${esc(cvatx(x))}</p>${ed?'<div class="row"><button data-a="cvabd" data-i="1">본문 직접 수정</button><span class="sub">위 칸을 바꾸면 본문도 따라 바뀝니다.</span></div>':''}`;
 function cvamove(x,s0){const a=cvasite(s0),b=cvasite(x.site);for(const k of['pj','sp'])if((x.data[k]||'')===a[k])x.data[k]=b[k]}
 /* 같은 번호를 쓴 다른 표창장 */
 const cvadup=x=>{const n=smv2(x,'no'),y=smv2(x,'ny');return n?(CT.rows||[]).find(r=>r.id!==x.id&&cva(r.dept)&&!r.pdf&&String(r.no||'').trim()===n&&String(r.ny||'').trim()===y):0},
 cvamiss=x=>{const M=FMJ[x.dept].p[0].f.filter(f=>f[2]==='t'&&f[0]!=='sp'&&!smv2(x,f[0])).map(f=>f[1].replace(/ \(.*/,'')),r=cvadup(x);if(r)M.unshift(`번호: ${esc(r.nm||sname(r.site))} 표창장과 같은 번호입니다`);return M};
+/* 본문 줄. 원본처럼 정해진 자리에서 줄을 바꾸고, 줄마다 글자 사이를 조금씩 좁히거나 벌려 오른쪽 끝을 맞춘다. 마지막 줄은 그대로 둔다.
+   현장 이름이 길어 한 줄에 안 들어가면 폭에 맞춰 줄을 다시 나눈다. 폭은 이 기기의 글꼴로 잰다 */
+const CVF=`'문체부 제목 바탕체','MOEFont Title','한컴바탕','함초롬바탕','HCR Batang','Batang','바탕','AppleMyungjo','Noto Serif KR','Noto Serif CJK KR',serif`,CVW=534;
+function cvaln(b,auto){const g=(cvaln.g||=document.createElement('canvas').getContext('2d'));g.font='100px '+CVF;const E=t=>g.measureText(t).width/100,W0=CVW/22.7,I=17/22.7,L=t=>[...t].length,fit=(t,w)=>(E(t)-w)/L(t)<=.1,
+wrap=(t,first)=>{const o=[];let q='';for(const w of t.split(/ +/)){const c=q?q+' '+w:w;if(q&&(E(c)-W0+(first&&!o.length?I:0))/L(c)>.05){o.push(q);q=w}else q=c}o.push(q);return o},P=b.split('\n').map(t=>t.trim()),bad=P.map((t,i)=>!!t&&!fit(t,W0-(i?0:I)));
+const R=auto&&bad.some(Boolean)?wrap(P.join(' '),1):P.flatMap((t,i)=>bad[i]?wrap(t,!i):[t]);
+return R.map((t,i)=>{const w=W0-(i?0:I),d=w-E(t),n=L(t),sp=(t.match(/ /g)||[]).length,o={t,i:i?0:17,k:0,w:0};if(!t||!sp||d<0){o.k=t&&d<0?d/n:0;return o}
+if(i===R.length-1||d>w*.18)return o;o.k=Math.min(.03,d/n);o.w=Math.min(.6,(d-o.k*n)/sp);return o})}
 function cvapg(x){const v=k=>smv2(x,k),bk=x.bk,[y,m,d]=x.date.split('-'),lg=cvlg(),pt=n=>n*4/3,t=(top,n,h,z='')=>`<div style="position:absolute;left:113px;width:568px;top:${top}px;font-size:${pt(n)}px;line-height:1.2;white-space:pre-wrap;overflow-wrap:anywhere;${z}">${h}</div>`,c='text-align:center;',l='padding-left:20px;',
-b=bk?'':cvatx(x),n=b.split('\n').reduce((a,p)=>a+Math.max(1,Math.ceil([...p].reduce((w,q)=>w+(q.charCodeAt(0)>0x2fff?22.7:q===' '?8:12.5),18)/520)),0),lh=n<5?56.6:Math.max(24,232/n),fs=n<9?22.7:Math.max(12,22.7*Math.sqrt(8/n)),man=x.dept==='cvawm',nm=esc(cvanm(v('nm'))),
+man=x.dept==='cvawm',B=bk?[]:cvaln(cvatx(x),!smv2(x,'bd')),n=B.length,lh=n<5?56.6:Math.max(24,232/n),fs=n<9?22.7:Math.max(12,22.7*8/n),nm=esc(cvanm(v('nm'))),
 R=man?[[399,'소 속 : '+esc(v('pj'))],[439,'직 책 : '+esc(v('jb'))],[479,'성 명 : '+nm]]:[[399,'현장명 : '+esc(v('pj'))],[439,'소장명 : '+nm]];
-return`<div class="sp fm" style="width:794px;height:1123px"><div style="position:absolute;inset:0;color:#000;text-align:left;font-family:'문체부 제목 바탕체','MOEFont Title','한컴바탕','함초롬바탕','HCR Batang','Batang','바탕','AppleMyungjo','Noto Serif KR','Noto Serif CJK KR',serif">
+return`<div class="sp fm" style="width:794px;height:1123px"><div style="position:absolute;inset:0;color:#000;text-align:left;font-family:${CVF}">
 ${t(132,15,`제 ${bk?'20&emsp;&ensp;':esc(v('ny'))||'&emsp;&emsp;'} - ${esc(v('no'))||'&emsp;&emsp;'}호`)}${lg?`<img src="${lg}" alt="" style="position:absolute;left:547px;top:133px;width:134px;height:38px;object-fit:contain;object-position:right center">`:''}
 ${t(226,35,'표 창 장',c)}${t(335,15,'표창명 : '+(bk?'':esc(v('aw'))),l)}${R.map(([p,h])=>t(p,15,h,l)).join('')}
-<div style="position:absolute;left:135px;width:540px;top:${(man?551:510)-(lh-27)/2+(man?0:2)}px;font-size:${fs}px;line-height:${lh}px;text-indent:18px;letter-spacing:${man?'-.02':'-.05'}em;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere">${esc(b).replace(/[^\s·]+·[^\s·]+/g,q=>`<span style="white-space:nowrap">${q}</span>`)}</div>
+<div style="position:absolute;left:135px;width:${CVW}px;top:${(man?551:510)-(lh-27)/2+(man?0:2)}px;font-size:${fs}px;line-height:${lh}px">${B.map(q=>`<div style="height:${lh}px;padding-left:${q.i}px;white-space:nowrap;letter-spacing:${q.k}em;word-spacing:${q.w}em">${esc(q.t)||'&nbsp;'}</div>`).join('')}</div>
 ${t(809,20,bk?'20&emsp;&ensp;년&emsp;&ensp;월&emsp;&ensp;일':`${y}년 ${+m}월 ${+d}일`,c)}${t(914,20,esc(v('co')),c+'letter-spacing:.03em;')}${t(956,22,`대표이사&ensp;${esc(cvanm(v('ceo')))||'&emsp;&emsp;&emsp;&emsp;'}`,c)}
 ${cvsl()&&!bk?`<img src="${cvsl()}" alt="" style="position:absolute;left:538px;top:911px;width:76px;height:76px;object-fit:contain">`:''}</div></div>`}
 F.evt=()=>{if(memo.sd&&CV[memo.sd.dept])return smform();setTimeout(cvload);if(CVS.u!==NET?.uid)cvsl0().then(()=>{if(CVS.u&&V==='evt'&&!memo.sd&&!$('pop').innerHTML&&!typing())draw(1)});const lg=cvlg();
